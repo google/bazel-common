@@ -42,7 +42,7 @@ def _maven_artifacts(targets):
 
 def _collect_maven_info_impl(_target, ctx):
     tags = getattr(ctx.rule.attr, "tags", [])
-    deps = getattr(ctx.rule.attr, "deps", [])
+    deps = getattr(ctx.rule.attr, "deps", []) + getattr(ctx.rule.attr, "implementation_deps", [])
     exports = getattr(ctx.rule.attr, "exports", [])
     runtime_deps = getattr(ctx.rule.attr, "runtime_deps", [])
 
@@ -64,6 +64,7 @@ def _collect_maven_info_impl(_target, ctx):
 _collect_maven_info = aspect(
     attr_aspects = [
         "deps",
+        "implementation_deps",
         "exports",
         "runtime_deps",
     ],
