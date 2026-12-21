@@ -19,7 +19,7 @@ This is not an official Google product.
     ```bzl
     bazel_dep(
         name = "google_bazel_common",
-        version = "0.0.1",
+        version = "0.0.2",
     )
     ```
 
