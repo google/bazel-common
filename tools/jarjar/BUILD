@@ -75,3 +75,10 @@ sh_test(
         ":test_target.jar",
     ],
 )
+
+sh_test(
+    name = "tilde_test",
+    srcs = ["tilde_test.sh"],
+    args = ["$(location :jarjar_runner)"],
+    data = [":jarjar_runner"],
+)
