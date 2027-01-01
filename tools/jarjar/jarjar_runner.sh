@@ -20,6 +20,20 @@ for jar in "$@"; do
   unzip -qq -B "${jar}" -d "${TMPDIR}"
 done
 
+# unzip -B names backups with a tilde and optional digits, but those
+# suffixes are also valid in a JAR. Only list inputs if a candidate exists.
+tilde_entries=""
+if [[ -n "$(find "${TMPDIR}" -type f -name '*~*' -print -quit)" ]]; then
+  for jar in "$@"; do
+    entries="$(unzip -Z1 "${jar}")" || exit 1
+    tilde_entries+="$(grep -E '~[0-9]*$' <<< "${entries}")"$'\n'
+  done
+fi
+
+is_input_entry() {
+  grep -Fxq -- "${1#./}" <<< "${tilde_entries}"
+}
+
 pushd "${TMPDIR}" &>/dev/null
 
 find=(find)
@@ -36,6 +50,9 @@ fi
 for meta_inf_pattern in services/.* ${MERGE_META_INF_FILES}; do
   regex="META-INF/${meta_inf_pattern}${suffix}"
   for file in $("${find[@]}" META-INF -regex "${regex}"); do
+    if [[ "${file}" == *~* ]] && is_input_entry "${file}"; then
+      continue
+    fi
     original="$(sed s/"~[0-9]*$"// <<< "${file}")"
     if [[ "${file}" != "${original}" ]]; then
       cat "${file}" >> "${original}"
@@ -50,7 +67,13 @@ done
 rm build-data.properties*
 rm META-INF/MANIFEST.MF*
 rm -rf META-INF/maven/
-duplicate_files="$(find ./* -type f -regex '.*~[0-9]*$')"
+duplicate_files="$(
+  while IFS= read -r -d '' file; do
+    if ! is_input_entry "${file}"; then
+      printf '%s\n' "${file}"
+    fi
+  done < <(find ./* -type f -regex '.*~[0-9]*$' -print0)
+)"
 if [[ -n "${duplicate_files}" ]]; then
   echo "Error: duplicate files in merged jar: ${duplicate_files}"
   exit 1
